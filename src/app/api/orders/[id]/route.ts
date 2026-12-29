@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { logOrderStatusChange } from "@/lib/order-audit";
 import { triggerOrderUpdate } from "@/lib/pusher";
 import { notifyUser } from "@/lib/beams-server";
@@ -78,6 +79,9 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const rl = await rateLimit(userId, "mutation");
+    if (!rl.success) return rl.response;
 
     const { id } = await params;
 

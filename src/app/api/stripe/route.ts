@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { getOrCreateUser } from "@/lib/auth";
 import { createConnectAccount, createAccountLink, getAccountStatus } from "@/lib/stripe";
 
@@ -11,6 +12,9 @@ export async function POST(req: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const rl = await rateLimit(userId, "mutation");
+    if (!rl.success) return rl.response;
 
     // Clerk's has() is the authoritative subscription check for Stripe onboarding
     const hasListingFeature = has?.({ feature: "listing" }) ?? false;
