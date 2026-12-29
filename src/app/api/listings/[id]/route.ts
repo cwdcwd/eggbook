@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { verifyAdmin } from "@/lib/auth";
 import { PricingUnit } from "@prisma/client";
 import { UpdateListingSchema } from "@/lib/schemas";
@@ -78,6 +79,9 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const rl = await rateLimit(userId, "mutation");
+    if (!rl.success) return rl.response;
 
     // Clerk's has() is the authoritative subscription check
     const hasListingFeature = has?.({ feature: "listing" }) ?? false;
@@ -316,6 +320,9 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const rl = await rateLimit(userId, "mutation");
+    if (!rl.success) return rl.response;
 
     const { id } = await params;
 

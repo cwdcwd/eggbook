@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { PickupType, PaymentMethod } from "@prisma/client";
 import { getOrCreateUser } from "@/lib/auth";
 import { UpdateSettingsSchema } from "@/lib/schemas";
@@ -66,6 +67,9 @@ export async function PUT(req: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const rl = await rateLimit(userId, "mutation");
+    if (!rl.success) return rl.response;
 
     // Clerk's has() is the authoritative subscription check for seller-specific settings
     const hasListingFeature = has?.({ feature: "listing" }) ?? false;

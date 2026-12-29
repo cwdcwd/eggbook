@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 import { createCheckoutSession, expireCheckoutSession, stripe } from "@/lib/stripe";
 import { getOrCreateUser } from "@/lib/auth";
 import { CheckoutSchema } from "@/lib/schemas";
@@ -13,6 +14,9 @@ export async function POST(req: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const rl = await rateLimit(userId, "mutation");
+    if (!rl.success) return rl.response;
 
     const body = await req.json();
     const parsed = CheckoutSchema.safeParse(body);
